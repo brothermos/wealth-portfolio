@@ -127,7 +127,7 @@ export function PortfolioPreview({
                 key={item.symbol}
                 type="button"
                 onClick={() => onSelectSymbol(item.symbol)}
-                className={`flex w-full flex-col gap-1.5 rounded-2xl border px-4 py-3 text-left transition-colors sm:w-[132px] sm:shrink-0 ${
+                className={`flex w-full cursor-pointer flex-col gap-1.5 rounded-2xl border px-4 py-3 text-left transition-colors sm:w-[132px] sm:shrink-0 ${
                   active
                     ? "border-emerald-300 bg-emerald-50 ring-1 ring-emerald-500/30"
                     : "border-border bg-white hover:bg-stone-50"

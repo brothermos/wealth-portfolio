@@ -157,7 +157,7 @@ export function MarketPreview({
           active
             ? "border-emerald-300 bg-emerald-50 ring-1 ring-emerald-500/30"
             : "border-border bg-white"
-        } ${selectable ? "transition-colors hover:bg-stone-50" : ""}`;
+        } ${selectable ? "cursor-pointer transition-colors hover:bg-stone-50" : ""}`;
 
         const content = (
           <>

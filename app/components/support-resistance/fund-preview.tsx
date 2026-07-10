@@ -116,7 +116,7 @@ export function FundPreview({ selectedSymbol, onSelectSymbol }: FundPreviewProps
                 type="button"
                 onClick={() => onSelectSymbol(item.symbol)}
                 title={item.name}
-                className={`flex min-w-[160px] shrink-0 flex-col gap-1.5 rounded-2xl border px-4 py-3 text-left transition-colors ${
+                className={`flex min-w-[160px] shrink-0 cursor-pointer flex-col gap-1.5 rounded-2xl border px-4 py-3 text-left transition-colors ${
                   active
                     ? "border-emerald-300 bg-emerald-50 ring-1 ring-emerald-500/30"
                     : "border-border bg-white hover:bg-stone-50"
