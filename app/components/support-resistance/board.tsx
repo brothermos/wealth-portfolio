@@ -16,6 +16,8 @@ import { SymbolPicker } from "./symbol-picker";
 
 const POLL_MS = 15_000;
 
+type AssetKind = "stock" | "fund";
+
 async function readJson<T>(response: Response): Promise<T> {
   const body = (await response.json()) as T & { error?: string };
   if (!response.ok) {
@@ -25,6 +27,7 @@ async function readJson<T>(response: Response): Promise<T> {
 }
 
 export function SupportResistanceBoard() {
+  const [assetKind, setAssetKind] = useState<AssetKind>("stock");
   const [symbol, setSymbol] = useState<string>(SEED_WATCHLIST[0]);
   const [quote, setQuote] = useState<StockQuote | null>(null);
   const [levels, setLevels] = useState<SupportResistanceLevels | null>(null);
@@ -34,9 +37,10 @@ export function SupportResistanceBoard() {
   const [levelsError, setLevelsError] = useState<string | null>(null);
   const [polling, setPolling] = useState(true);
 
-  function handleSymbolChange(next: string) {
-    if (next === symbol) return;
-    setSymbol(next);
+  function selectAsset(nextKind: AssetKind, nextSymbol: string) {
+    if (nextKind === assetKind && nextSymbol === symbol) return;
+    setAssetKind(nextKind);
+    setSymbol(nextSymbol);
     setQuote(null);
     setLevels(null);
     setQuoteLoading(true);
@@ -50,10 +54,10 @@ export function SupportResistanceBoard() {
 
     async function loadLevels() {
       try {
+        const endpoint =
+          assetKind === "fund" ? "/api/funds/levels" : "/api/stocks/levels";
         const data = await readJson<SupportResistanceLevels>(
-          await fetch(
-            `/api/stocks/levels?symbol=${encodeURIComponent(symbol)}`,
-          ),
+          await fetch(`${endpoint}?symbol=${encodeURIComponent(symbol)}`),
         );
         if (!cancelled) {
           setLevels(data);
@@ -77,7 +81,7 @@ export function SupportResistanceBoard() {
     return () => {
       cancelled = true;
     };
-  }, [symbol]);
+  }, [symbol, assetKind]);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,8 +98,10 @@ export function SupportResistanceBoard() {
 
       setPolling(true);
       try {
+        const endpoint =
+          assetKind === "fund" ? "/api/funds/quote" : "/api/stocks/quote";
         const data = await readJson<StockQuote>(
-          await fetch(`/api/stocks/quote?symbol=${encodeURIComponent(symbol)}`),
+          await fetch(`${endpoint}?symbol=${encodeURIComponent(symbol)}`),
         );
         if (!cancelled) {
           setQuote(data);
@@ -115,9 +121,11 @@ export function SupportResistanceBoard() {
     function startPolling() {
       void loadQuote();
       if (timer) clearInterval(timer);
+      // กองทุนเป็น NAV รายวัน ไม่ต้อง poll ถี่
+      const interval = assetKind === "fund" ? 60_000 : POLL_MS;
       timer = setInterval(() => {
         void loadQuote();
-      }, POLL_MS);
+      }, interval);
     }
 
     function onVisibility() {
@@ -140,7 +148,7 @@ export function SupportResistanceBoard() {
       if (timer) clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [symbol]);
+  }, [symbol, assetKind]);
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -152,21 +160,26 @@ export function SupportResistanceBoard() {
           แนวรับ · แนวต้าน
         </h1>
         <p className="max-w-xl text-sm text-zinc-400">
-          ระดับ Pivot แบบคลาสสิกจากแท่งเทียนรายวันก่อนหน้า พร้อมราคาหุ้นสหรัฐฯ
-          อัปเดตทุก 15 วินาที
+          หุ้นใช้ Pivot จากแท่งรายวัน · กองทุนใช้ Pivot จากช่วง NAV ย้อนหลัง
         </p>
       </header>
 
-      <MarketPreview />
-
-      <FundPreview />
-
-      <PortfolioPreview
-        selectedSymbol={symbol}
-        onSelectSymbol={handleSymbolChange}
+      <MarketPreview
+        selectedSymbol={assetKind === "stock" ? symbol : null}
+        onSelectSymbol={(next) => selectAsset("stock", next)}
       />
 
-      <SymbolPicker onSymbolChange={handleSymbolChange} />
+      <FundPreview
+        selectedSymbol={assetKind === "fund" ? symbol : null}
+        onSelectSymbol={(next) => selectAsset("fund", next)}
+      />
+
+      <PortfolioPreview
+        selectedSymbol={assetKind === "stock" ? symbol : ""}
+        onSelectSymbol={(next) => selectAsset("stock", next)}
+      />
+
+      <SymbolPicker onSymbolChange={(next) => selectAsset("stock", next)} />
 
       <QuoteStrip
         quote={quote}
@@ -175,7 +188,7 @@ export function SupportResistanceBoard() {
         error={quoteError}
       />
 
-      <PriceChart symbol={symbol} />
+      <PriceChart key={`${assetKind}-${symbol}`} symbol={symbol} assetKind={assetKind} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <LevelsPanel
@@ -183,6 +196,7 @@ export function SupportResistanceBoard() {
           quote={quote}
           loading={levelsLoading}
           error={levelsError}
+          assetKind={assetKind}
         />
         <PriceContext data={levels} quote={quote} />
       </div>

@@ -7,6 +7,11 @@ import { SEED_FUNDS } from "@/lib/funds/watchlist";
 
 const POLL_MS = 60_000;
 
+type FundPreviewProps = {
+  selectedSymbol: string | null;
+  onSelectSymbol: (symbol: string) => void;
+};
+
 function formatNav(nav: number) {
   return nav.toLocaleString("en-US", {
     minimumFractionDigits: 4,
@@ -14,7 +19,7 @@ function formatNav(nav: number) {
   });
 }
 
-export function FundPreview() {
+export function FundPreview({ selectedSymbol, onSelectSymbol }: FundPreviewProps) {
   const [items, setItems] = useState<FundPreviewItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -24,10 +29,7 @@ export function FundPreview() {
     let timer: ReturnType<typeof setInterval> | null = null;
 
     async function load() {
-      if (
-        typeof document !== "undefined" &&
-        document.visibilityState === "hidden"
-      ) {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
         return;
       }
       try {
@@ -82,10 +84,8 @@ export function FundPreview() {
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-sm font-medium text-zinc-200">กองทุนตัวอย่าง</h2>
         <p className="text-xs text-zinc-500">
-          {items.length > 0
-            ? `${items.length} กอง`
-            : `${SEED_FUNDS.length} กอง`}{" "}
-          · NAV รายวันจาก Settrade
+          {items.length > 0 ? `${items.length} กอง` : `${SEED_FUNDS.length} กอง`} ·
+          คลิกเพื่อดูแนวรับแนวต้าน
         </p>
       </div>
 
@@ -106,11 +106,18 @@ export function FundPreview() {
         <div className="flex gap-3 overflow-x-auto py-2 px-0.5">
           {items.map((item) => {
             const up = item.changePercent >= 0;
+            const active = item.symbol === selectedSymbol;
             return (
-              <div
+              <button
                 key={item.symbol}
-                className="flex min-w-[160px] shrink-0 flex-col gap-1.5 rounded-2xl bg-zinc-800/90 px-4 py-3"
+                type="button"
+                onClick={() => onSelectSymbol(item.symbol)}
                 title={item.name}
+                className={`flex min-w-[160px] shrink-0 flex-col gap-1.5 rounded-2xl px-4 py-3 text-left transition-colors ${
+                  active
+                    ? "bg-emerald-500/15 ring-1 ring-emerald-500/50"
+                    : "bg-zinc-800/90 hover:bg-zinc-800"
+                }`}
               >
                 <div className="flex items-center gap-2">
                   <span className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-zinc-700 text-[9px] leading-none">
@@ -140,7 +147,7 @@ export function FundPreview() {
                 <span className="truncate text-[10px] text-zinc-500">
                   {item.symbol} · {item.asOfDate}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>

@@ -15,6 +15,7 @@ import type { ChartRangeId, StockChartSeries } from "@/lib/stocks/types";
 
 type PriceChartProps = {
   symbol: string;
+  assetKind?: "stock" | "fund";
 };
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -32,12 +33,14 @@ function toSeriesData(points: StockChartSeries["points"]) {
   }));
 }
 
-export function PriceChart({ symbol }: PriceChartProps) {
+export function PriceChart({ symbol, assetKind = "stock" }: PriceChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<"Area"> | null>(null);
 
-  const [range, setRange] = useState<ChartRangeId>("1D");
+  const [range, setRange] = useState<ChartRangeId>(
+    assetKind === "fund" ? "1M" : "1D",
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [hoverPrice, setHoverPrice] = useState<number | null>(null);
@@ -145,9 +148,11 @@ export function PriceChart({ symbol }: PriceChartProps) {
       setHoverPrice(null);
       setHoverTime(null);
       try {
+        const endpoint =
+          assetKind === "fund" ? "/api/funds/chart" : "/api/stocks/chart";
         const data = await readJson<StockChartSeries>(
           await fetch(
-            `/api/stocks/chart?symbol=${encodeURIComponent(symbol)}&range=${range}`,
+            `${endpoint}?symbol=${encodeURIComponent(symbol)}&range=${range}`,
           ),
         );
         if (cancelled || !seriesRef.current || !chartRef.current) return;
@@ -187,7 +192,7 @@ export function PriceChart({ symbol }: PriceChartProps) {
     return () => {
       cancelled = true;
     };
-  }, [symbol, range]);
+  }, [symbol, range, assetKind]);
 
   const displayPrice = hoverPrice;
   const up = (changeFromStart?.amount ?? 0) >= 0;
@@ -196,7 +201,9 @@ export function PriceChart({ symbol }: PriceChartProps) {
     <div className="rounded border border-zinc-800 bg-zinc-900/60">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-800 px-4 py-3">
         <div>
-          <h2 className="text-sm font-medium text-zinc-200">กราฟราคา</h2>
+          <h2 className="text-sm font-medium text-zinc-200">
+            {assetKind === "fund" ? "กราฟ NAV" : "กราฟราคา"}
+          </h2>
           <div className="mt-1 flex flex-wrap items-baseline gap-2">
             {displayPrice != null ? (
               <span className="font-mono text-lg text-zinc-50">

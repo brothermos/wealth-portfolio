@@ -1,4 +1,13 @@
-import { SEED_FUNDS } from "./watchlist";
+import { classicPivotPoints } from "@/lib/stocks/pivot";
+import type {
+  ChartPoint,
+  ChartRangeId,
+  StockChartSeries,
+  StockQuote,
+  SupportResistanceLevels,
+} from "@/lib/stocks/types";
+
+import { SEED_FUNDS, type SeedFundSymbol } from "./watchlist";
 
 export type FundPreviewItem = {
   symbol: string;
@@ -35,6 +44,18 @@ type SettradeQuote = {
   navPerUnit?: number;
 };
 
+type FundPageData = {
+  symbol: string;
+  title: string;
+  name: string;
+  amcName: string;
+  currency: string;
+  info: SettradeOverviewInfo;
+  quotes: SettradeQuote[];
+};
+
+const FUND_LOOKBACK_DAYS = 5;
+
 function extractNuxt(html: string): unknown {
   const match = html.match(/window\.__NUXT__\s*=([\s\S]*?)<\/script>/);
   if (!match?.[1]) {
@@ -47,10 +68,24 @@ function extractNuxt(html: string): unknown {
   }
 }
 
-async function fetchFundFromSettrade(
-  symbol: string,
-  title: string,
-): Promise<FundPreviewItem | null> {
+function toDateKey(value: string | undefined): string {
+  if (!value) return new Date().toISOString().slice(0, 10);
+  return value.slice(0, 10);
+}
+
+function fundTitle(symbol: string): string {
+  return SEED_FUNDS.find((f) => f.symbol === symbol)?.title ?? symbol;
+}
+
+export function isSeedFundSymbol(symbol: string): symbol is SeedFundSymbol {
+  return SEED_FUNDS.some((f) => f.symbol === symbol);
+}
+
+async function fetchFundPage(symbol: string): Promise<FundPageData> {
+  if (!isSeedFundSymbol(symbol) && !/^[A-Z0-9][A-Z0-9-]{1,24}$/i.test(symbol)) {
+    throw new FundDataError("รูปแบบรหัสกองทุนไม่ถูกต้อง", 400);
+  }
+
   const response = await fetch(
     `https://www.settrade.com/th/mutualfund/quote/${encodeURIComponent(symbol)}/overview`,
     {
@@ -77,31 +112,42 @@ async function fetchFundFromSettrade(
     };
   };
 
-  const info = nuxt.state?.mutualfund?.overviewInfo;
-  const quotes = nuxt.state?.mutualfund?.quotationChart?.quotations ?? [];
-  const last = quotes[quotes.length - 1];
-  const prev = quotes[quotes.length - 2];
-  const nav = info?.navPerUnit ?? last?.navPerUnit;
+  const info = nuxt.state?.mutualfund?.overviewInfo ?? {};
+  const quotes = (nuxt.state?.mutualfund?.quotationChart?.quotations ?? []).filter(
+    (q) => typeof q.navPerUnit === "number" && !Number.isNaN(q.navPerUnit),
+  );
 
-  if (typeof nav !== "number" || Number.isNaN(nav)) {
-    return null;
+  if (quotes.length === 0 && typeof info.navPerUnit !== "number") {
+    throw new FundDataError(`ไม่พบ NAV ของ ${symbol}`, 404);
   }
 
+  return {
+    symbol: info.symbol ?? symbol,
+    title: fundTitle(symbol),
+    name: info.name ?? fundTitle(symbol),
+    amcName: info.amcName ?? "",
+    currency: info.currency ?? "THB",
+    info,
+    quotes,
+  };
+}
+
+function latestNav(page: FundPageData): { nav: number; date: string; changePercent: number } {
+  const last = page.quotes[page.quotes.length - 1];
+  const prev = page.quotes[page.quotes.length - 2];
+  const nav = page.info.navPerUnit ?? last?.navPerUnit;
+  if (typeof nav !== "number" || Number.isNaN(nav)) {
+    throw new FundDataError(`ไม่พบ NAV ของ ${page.symbol}`, 404);
+  }
   const prevNav = prev?.navPerUnit;
   const changePercent =
     typeof prevNav === "number" && prevNav !== 0
       ? ((nav - prevNav) / prevNav) * 100
       : 0;
-
   return {
-    symbol: info?.symbol ?? symbol,
-    title,
-    name: info?.name ?? title,
-    amcName: info?.amcName ?? "",
     nav,
+    date: toDateKey(page.info.date ?? last?.date),
     changePercent,
-    currency: info?.currency ?? "THB",
-    asOfDate: (info?.date ?? last?.date ?? new Date().toISOString()).slice(0, 10),
   };
 }
 
@@ -109,7 +155,18 @@ export async function fetchFundPreview(): Promise<FundPreviewItem[]> {
   const results = await Promise.all(
     SEED_FUNDS.map(async (fund) => {
       try {
-        return await fetchFundFromSettrade(fund.symbol, fund.title);
+        const page = await fetchFundPage(fund.symbol);
+        const latest = latestNav(page);
+        return {
+          symbol: page.symbol,
+          title: fund.title,
+          name: page.name,
+          amcName: page.amcName,
+          nav: latest.nav,
+          changePercent: latest.changePercent,
+          currency: page.currency,
+          asOfDate: latest.date,
+        } satisfies FundPreviewItem;
       } catch {
         return null;
       }
@@ -121,4 +178,105 @@ export async function fetchFundPreview(): Promise<FundPreviewItem[]> {
     throw new FundDataError("ไม่พบข้อมูลกองทุนสำหรับ preview", 502);
   }
   return items;
+}
+
+export async function fetchFundQuote(symbol: string): Promise<StockQuote> {
+  const page = await fetchFundPage(symbol);
+  const latest = latestNav(page);
+  return {
+    symbol: page.symbol,
+    price: latest.nav,
+    change:
+      page.quotes.length >= 2
+        ? latest.nav - (page.quotes[page.quotes.length - 2]?.navPerUnit ?? latest.nav)
+        : 0,
+    changePercent: latest.changePercent,
+    currency: page.currency,
+    marketState: "CLOSED",
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * กองทุนมีแค่ NAV รายวัน ไม่มี OHLC จริง
+ * ใช้ช่วง NAV ย้อนหลังสั้นๆ เป็น High/Low และ NAV วันก่อนเป็น Close
+ */
+export async function fetchFundLevels(symbol: string): Promise<SupportResistanceLevels> {
+  const page = await fetchFundPage(symbol);
+  if (page.quotes.length < 2) {
+    throw new FundDataError(`ประวัติ NAV ของ ${symbol} ไม่เพียงพอ`, 502);
+  }
+
+  const history = page.quotes.slice(0, -1);
+  const window = history.slice(-FUND_LOOKBACK_DAYS);
+  if (window.length === 0) {
+    throw new FundDataError(`ประวัติ NAV ของ ${symbol} ไม่เพียงพอ`, 502);
+  }
+
+  const values = window.map((q) => q.navPerUnit!);
+  const close = values[values.length - 1]!;
+  const high = Math.max(...values);
+  const low = Math.min(...values);
+  const date = toDateKey(window[window.length - 1]?.date);
+
+  const priorDay = { open: close, high, low, close, date };
+
+  return {
+    symbol: page.symbol,
+    priorDay,
+    levels: classicPivotPoints(priorDay),
+  };
+}
+
+function rangeStartDate(range: ChartRangeId, now: Date): Date | null {
+  const d = new Date(now);
+  switch (range) {
+    case "1D":
+    case "5D":
+      d.setUTCDate(d.getUTCDate() - 14);
+      return d;
+    case "1M":
+      d.setUTCMonth(d.getUTCMonth() - 1);
+      return d;
+    case "6M":
+      d.setUTCMonth(d.getUTCMonth() - 6);
+      return d;
+    case "YTD":
+      return new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+    case "1Y":
+      d.setUTCFullYear(d.getUTCFullYear() - 1);
+      return d;
+    case "5Y":
+      d.setUTCFullYear(d.getUTCFullYear() - 5);
+      return d;
+    case "MAX":
+      return null;
+  }
+}
+
+export async function fetchFundChart(
+  symbol: string,
+  range: ChartRangeId,
+): Promise<StockChartSeries> {
+  const page = await fetchFundPage(symbol);
+  const start = rangeStartDate(range, new Date());
+
+  const points: ChartPoint[] = [];
+  for (const q of page.quotes) {
+    if (typeof q.navPerUnit !== "number" || !q.date) continue;
+    const dateKey = toDateKey(q.date);
+    if (start && new Date(dateKey) < start) continue;
+    points.push({ time: dateKey, value: q.navPerUnit });
+  }
+
+  if (points.length === 0) {
+    throw new FundDataError(`ไม่พบกราฟ NAV ของ ${symbol}`, 404);
+  }
+
+  return {
+    symbol: page.symbol,
+    range,
+    currency: page.currency,
+    points,
+  };
 }

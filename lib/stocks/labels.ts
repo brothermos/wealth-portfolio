@@ -6,7 +6,7 @@ export function marketStateLabel(state: string): string {
     REGULAR: "เปิดตลาด",
     POST: "หลังปิดตลาด",
     POSTPOST: "หลังปิดตลาด (ดึก)",
-    CLOSED: "ปิดตลาด",
+    CLOSED: "NAV รายวัน",
     UNKNOWN: "ไม่ทราบสถานะ",
   };
   return map[state] ?? state;

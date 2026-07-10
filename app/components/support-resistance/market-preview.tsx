@@ -51,7 +51,19 @@ function formatFooter(item: MarketPreviewItem) {
   });
 }
 
-export function MarketPreview() {
+function isSelectableMarketItem(item: MarketPreviewItem) {
+  return item.footer === "symbol";
+}
+
+type MarketPreviewProps = {
+  selectedSymbol?: string | null;
+  onSelectSymbol?: (symbol: string) => void;
+};
+
+export function MarketPreview({
+  selectedSymbol = null,
+  onSelectSymbol,
+}: MarketPreviewProps) {
   const [items, setItems] = useState<MarketPreviewItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -136,14 +148,19 @@ export function MarketPreview() {
   }
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-1 px-0.5">
+    <div className="flex gap-3 overflow-x-auto pb-1 pt-0.5 px-0.5">
       {items.map((item) => {
         const up = item.changePercent >= 0;
-        return (
-          <div
-            key={item.id}
-            className="flex min-w-[150px] shrink-0 flex-col gap-1.5 rounded-2xl bg-zinc-800/90 px-4 py-3"
-          >
+        const selectable = isSelectableMarketItem(item) && !!onSelectSymbol;
+        const active = selectable && item.symbol === selectedSymbol;
+        const className = `flex min-w-[150px] shrink-0 flex-col gap-1.5 rounded-2xl px-4 py-3 text-left ${
+          active
+            ? "bg-emerald-500/15 ring-1 ring-emerald-500/50"
+            : "bg-zinc-800/90"
+        } ${selectable ? "transition-colors hover:bg-zinc-800" : ""}`;
+
+        const content = (
+          <>
             <div className="flex items-center gap-2">
               {item.flag === "us" ? (
                 <FlagUs />
@@ -173,6 +190,25 @@ export function MarketPreview() {
             </div>
 
             <div className="text-sm text-zinc-300">{formatFooter(item)}</div>
+          </>
+        );
+
+        if (selectable) {
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelectSymbol(item.symbol)}
+              className={className}
+            >
+              {content}
+            </button>
+          );
+        }
+
+        return (
+          <div key={item.id} className={className}>
+            {content}
           </div>
         );
       })}

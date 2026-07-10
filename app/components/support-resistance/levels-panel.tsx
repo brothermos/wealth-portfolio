@@ -17,10 +17,11 @@ type LevelsPanelProps = {
   quote: StockQuote | null;
   loading: boolean;
   error: string | null;
+  assetKind?: "stock" | "fund";
 };
 
 function formatLevel(value: number) {
-  return value.toFixed(2);
+  return value.toFixed(value >= 100 ? 2 : 4);
 }
 
 function kindClass(kind: "resistance" | "pivot" | "support") {
@@ -29,7 +30,13 @@ function kindClass(kind: "resistance" | "pivot" | "support") {
   return "text-amber-200";
 }
 
-export function LevelsPanel({ data, quote, loading, error }: LevelsPanelProps) {
+export function LevelsPanel({
+  data,
+  quote,
+  loading,
+  error,
+  assetKind = "stock",
+}: LevelsPanelProps) {
   if (error && !data) {
     return (
       <div className="rounded border border-red-500/40 bg-red-950/40 px-4 py-3 text-sm text-red-300">
@@ -52,10 +59,15 @@ export function LevelsPanel({ data, quote, loading, error }: LevelsPanelProps) {
   return (
     <div className="rounded border border-zinc-800 bg-zinc-900/60">
       <div className="flex flex-col gap-1 border-b border-zinc-800 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-sm font-medium text-zinc-200">ระดับ Pivot แบบคลาสสิก</h2>
+        <h2 className="text-sm font-medium text-zinc-200">
+          {assetKind === "fund"
+            ? "ระดับ Pivot จาก NAV ย้อนหลัง"
+            : "ระดับ Pivot แบบคลาสสิก"}
+        </h2>
         <p className="font-mono text-xs text-zinc-500">
-          วันก่อนหน้า {data.priorDay.date} · สูง {formatLevel(data.priorDay.high)} / ต่ำ{" "}
-          {formatLevel(data.priorDay.low)} / ปิด {formatLevel(data.priorDay.close)}
+          {assetKind === "fund" ? "ช่วงอ้างอิง" : "วันก่อนหน้า"} {data.priorDay.date} · สูง{" "}
+          {formatLevel(data.priorDay.high)} / ต่ำ {formatLevel(data.priorDay.low)} / ปิด{" "}
+          {formatLevel(data.priorDay.close)}
         </p>
       </div>
 
