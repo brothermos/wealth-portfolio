@@ -92,8 +92,8 @@ export function PortfolioPreview({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-medium text-zinc-200">พอร์ตตัวอย่าง</h2>
-        <p className="text-xs text-zinc-500">
+        <h2 className="text-sm font-medium text-stone-800">พอร์ตตัวอย่าง</h2>
+        <p className="text-xs text-stone-500">
           {items.length > 0
             ? `${items.length} ตัว`
             : `${SEED_WATCHLIST.length} ตัว`}{" "}
@@ -102,7 +102,7 @@ export function PortfolioPreview({
       </div>
 
       {error && items.length === 0 ? (
-        <div className="rounded-2xl border border-red-500/30 bg-red-950/30 px-4 py-3 text-sm text-red-300">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {error}
         </div>
       ) : loading && items.length === 0 ? (
@@ -110,7 +110,7 @@ export function PortfolioPreview({
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
-              className="h-[92px] w-[132px] shrink-0 animate-pulse rounded-2xl bg-zinc-800/80"
+              className="h-[92px] w-[132px] shrink-0 animate-pulse rounded-2xl bg-white/70"
             />
           ))}
         </div>
@@ -124,21 +124,21 @@ export function PortfolioPreview({
                 key={item.symbol}
                 type="button"
                 onClick={() => onSelectSymbol(item.symbol)}
-                className={`flex min-w-[120px] shrink-0 flex-col gap-1.5 rounded-2xl px-4 py-3 text-left transition-colors ${
+                className={`flex min-w-[120px] shrink-0 flex-col gap-1.5 rounded-2xl border px-4 py-3 text-left transition-colors ${
                   active
-                    ? "bg-emerald-500/15 ring-1 ring-emerald-500/50"
-                    : "bg-zinc-800/90 hover:bg-zinc-800"
+                    ? "border-emerald-300 bg-emerald-50 ring-1 ring-emerald-500/30"
+                    : "border-border bg-white hover:bg-stone-50"
                 }`}
               >
                 <span className="flex items-center gap-2">
                   <StockLogo symbol={item.symbol} size={20} />
-                  <span className="font-mono text-sm font-semibold text-zinc-50">
+                  <span className="font-mono text-sm font-semibold text-stone-900">
                     {item.symbol}
                   </span>
                 </span>
                 <span
                   className={`flex items-center gap-1.5 text-base font-semibold ${
-                    up ? "text-emerald-400" : "text-rose-400"
+                    up ? "text-emerald-700" : "text-rose-600"
                   }`}
                 >
                   <span aria-hidden>{up ? "↗" : "↘"}</span>
@@ -150,7 +150,7 @@ export function PortfolioPreview({
                     %
                   </span>
                 </span>
-                <span className="text-sm text-zinc-300">
+                <span className="text-sm text-stone-600">
                   {formatPrice(item.price, item.currency)}
                 </span>
               </button>

@@ -82,15 +82,15 @@ export function FundPreview({ selectedSymbol, onSelectSymbol }: FundPreviewProps
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-medium text-zinc-200">กองทุนตัวอย่าง</h2>
-        <p className="text-xs text-zinc-500">
+        <h2 className="text-sm font-medium text-stone-800">กองทุนตัวอย่าง</h2>
+        <p className="text-xs text-stone-500">
           {items.length > 0 ? `${items.length} กอง` : `${SEED_FUNDS.length} กอง`} ·
           คลิกเพื่อดูแนวรับแนวต้าน
         </p>
       </div>
 
       {error && items.length === 0 ? (
-        <div className="rounded-2xl border border-red-500/30 bg-red-950/30 px-4 py-3 text-sm text-red-300">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {error}
         </div>
       ) : loading && items.length === 0 ? (
@@ -98,7 +98,7 @@ export function FundPreview({ selectedSymbol, onSelectSymbol }: FundPreviewProps
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-[100px] w-[160px] shrink-0 animate-pulse rounded-2xl bg-zinc-800/80"
+              className="h-[100px] w-[160px] shrink-0 animate-pulse rounded-2xl bg-white/70"
             />
           ))}
         </div>
@@ -113,23 +113,23 @@ export function FundPreview({ selectedSymbol, onSelectSymbol }: FundPreviewProps
                 type="button"
                 onClick={() => onSelectSymbol(item.symbol)}
                 title={item.name}
-                className={`flex min-w-[160px] shrink-0 flex-col gap-1.5 rounded-2xl px-4 py-3 text-left transition-colors ${
+                className={`flex min-w-[160px] shrink-0 flex-col gap-1.5 rounded-2xl border px-4 py-3 text-left transition-colors ${
                   active
-                    ? "bg-emerald-500/15 ring-1 ring-emerald-500/50"
-                    : "bg-zinc-800/90 hover:bg-zinc-800"
+                    ? "border-emerald-300 bg-emerald-50 ring-1 ring-emerald-500/30"
+                    : "border-border bg-white hover:bg-stone-50"
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-zinc-700 text-[9px] leading-none">
+                  <span className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-stone-200 text-[9px] leading-none">
                     🇹🇭
                   </span>
-                  <span className="truncate text-sm font-semibold text-zinc-50">
+                  <span className="truncate text-sm font-semibold text-stone-900">
                     {item.title}
                   </span>
                 </div>
                 <span
                   className={`flex items-center gap-1.5 text-base font-semibold ${
-                    up ? "text-emerald-400" : "text-rose-400"
+                    up ? "text-emerald-700" : "text-rose-600"
                   }`}
                 >
                   <span aria-hidden>{up ? "↗" : "↘"}</span>
@@ -141,10 +141,10 @@ export function FundPreview({ selectedSymbol, onSelectSymbol }: FundPreviewProps
                     %
                   </span>
                 </span>
-                <span className="font-mono text-sm text-zinc-300">
+                <span className="font-mono text-sm text-stone-600">
                   {formatNav(item.nav)} THB
                 </span>
-                <span className="truncate text-[10px] text-zinc-500">
+                <span className="truncate text-[10px] text-stone-500">
                   {item.symbol} · {item.asOfDate}
                 </span>
               </button>

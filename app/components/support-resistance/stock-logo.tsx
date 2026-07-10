@@ -18,7 +18,7 @@ export function StockLogo({ symbol, size = 20, className }: StockLogoProps) {
   if (!src || failed) {
     return (
       <span
-        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-700 font-mono text-[10px] font-semibold text-zinc-200 ${className ?? ""}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-stone-200 font-mono text-[10px] font-semibold text-stone-700 ${className ?? ""}`}
         style={{ width: size, height: size }}
         aria-hidden
       >
@@ -33,7 +33,7 @@ export function StockLogo({ symbol, size = 20, className }: StockLogoProps) {
       alt=""
       width={size}
       height={size}
-      className={`shrink-0 rounded-full bg-zinc-100 object-contain ${className ?? ""}`}
+      className={`shrink-0 rounded-full bg-stone-100 object-contain ${className ?? ""}`}
       onError={() => setFailed(true)}
       unoptimized
     />

@@ -147,11 +147,11 @@ export function SymbolPicker({ onSymbolChange }: SymbolPickerProps) {
           aria-controls={listId}
           aria-expanded={open}
           role="combobox"
-          className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-emerald-500/60"
+          className="min-w-0 flex-1 rounded-xl border border-border bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 outline-none focus:border-emerald-500/60"
         />
         <button
           type="submit"
-          className="rounded bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 transition-colors hover:bg-white"
+          className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-800"
         >
           ไป
         </button>
@@ -161,14 +161,14 @@ export function SymbolPicker({ onSymbolChange }: SymbolPickerProps) {
         <div
           id={listId}
           role="listbox"
-          className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded border border-zinc-700 bg-zinc-900 shadow-xl"
+          className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-xl border border-border bg-white shadow-lg"
         >
           {loading ? (
-            <p className="px-3 py-3 text-sm text-zinc-500">กำลังค้นหา…</p>
+            <p className="px-3 py-3 text-sm text-stone-500">กำลังค้นหา…</p>
           ) : error ? (
-            <p className="px-3 py-3 text-sm text-red-300">{error}</p>
+            <p className="px-3 py-3 text-sm text-rose-600">{error}</p>
           ) : results.length === 0 ? (
-            <p className="px-3 py-3 text-sm text-zinc-500">ไม่พบผลลัพธ์</p>
+            <p className="px-3 py-3 text-sm text-stone-500">ไม่พบผลลัพธ์</p>
           ) : (
             <ul>
               {results.map((item, index) => {
@@ -182,18 +182,18 @@ export function SymbolPicker({ onSymbolChange }: SymbolPickerProps) {
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => selectSymbol(item.symbol)}
                       className={`flex w-full items-start justify-between gap-3 px-3 py-2.5 text-left transition-colors ${
-                        active ? "bg-zinc-800" : "hover:bg-zinc-800/70"
+                        active ? "bg-emerald-50" : "hover:bg-stone-50"
                       }`}
                     >
                       <span className="min-w-0">
-                        <span className="block font-mono text-sm text-zinc-100">
+                        <span className="block font-mono text-sm text-stone-900">
                           {item.symbol}
                         </span>
-                        <span className="block truncate text-xs text-zinc-400">
+                        <span className="block truncate text-xs text-stone-500">
                           {item.name}
                         </span>
                       </span>
-                      <span className="shrink-0 text-right text-[11px] text-zinc-500">
+                      <span className="shrink-0 text-right text-[11px] text-stone-400">
                         <span className="block">{item.exchange}</span>
                         <span className="block">{item.type}</span>
                       </span>

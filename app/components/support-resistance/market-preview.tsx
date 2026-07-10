@@ -9,7 +9,7 @@ const POLL_MS = 30_000;
 function FlagUs({ className }: { className?: string }) {
   return (
     <span
-      className={`inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-[#3c3b6e] text-[9px] leading-none ${className ?? ""}`}
+      className={`inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-stone-200 text-[9px] leading-none ${className ?? ""}`}
       aria-hidden
     >
       🇺🇸
@@ -20,7 +20,7 @@ function FlagUs({ className }: { className?: string }) {
 function FlagTh({ className }: { className?: string }) {
   return (
     <span
-      className={`inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-[#3c3b6e] text-[9px] leading-none ${className ?? ""}`}
+      className={`inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-stone-200 text-[9px] leading-none ${className ?? ""}`}
       aria-hidden
     >
       🇹🇭
@@ -128,7 +128,7 @@ export function MarketPreview({
 
   if (error && items.length === 0) {
     return (
-      <div className="rounded-2xl border border-red-500/30 bg-red-950/30 px-4 py-3 text-sm text-red-300">
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
         {error}
       </div>
     );
@@ -140,7 +140,7 @@ export function MarketPreview({
         {Array.from({ length: 3 }).map((_, i) => (
           <div
             key={i}
-            className="h-[92px] w-[160px] shrink-0 animate-pulse rounded-2xl bg-zinc-800/80"
+            className="h-[92px] w-[160px] shrink-0 animate-pulse rounded-2xl bg-white/70"
           />
         ))}
       </div>
@@ -148,16 +148,16 @@ export function MarketPreview({
   }
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-1 pt-0.5 px-0.5">
+    <div className="flex gap-3 overflow-x-auto pb-1 px-0.5">
       {items.map((item) => {
         const up = item.changePercent >= 0;
         const selectable = isSelectableMarketItem(item) && !!onSelectSymbol;
         const active = selectable && item.symbol === selectedSymbol;
-        const className = `flex min-w-[150px] shrink-0 flex-col gap-1.5 rounded-2xl px-4 py-3 text-left ${
+        const className = `flex min-w-[150px] shrink-0 flex-col gap-1.5 rounded-2xl border px-4 py-3 text-left ${
           active
-            ? "bg-emerald-500/15 ring-1 ring-emerald-500/50"
-            : "bg-zinc-800/90"
-        } ${selectable ? "transition-colors hover:bg-zinc-800" : ""}`;
+            ? "border-emerald-300 bg-emerald-50 ring-1 ring-emerald-500/30"
+            : "border-border bg-white"
+        } ${selectable ? "transition-colors hover:bg-stone-50" : ""}`;
 
         const content = (
           <>
@@ -169,14 +169,14 @@ export function MarketPreview({
               ) : (
                 <FlagPair />
               )}
-              <span className="text-sm font-semibold text-zinc-50">
+              <span className="text-sm font-semibold text-stone-900">
                 {item.title}
               </span>
             </div>
 
             <div
               className={`flex items-center gap-1.5 text-base font-semibold ${
-                up ? "text-emerald-400" : "text-rose-400"
+                up ? "text-emerald-700" : "text-rose-600"
               }`}
             >
               <span aria-hidden>{up ? "↗" : "↘"}</span>
@@ -189,7 +189,7 @@ export function MarketPreview({
               </span>
             </div>
 
-            <div className="text-sm text-zinc-300">{formatFooter(item)}</div>
+            <div className="text-sm text-stone-600">{formatFooter(item)}</div>
           </>
         );
 
