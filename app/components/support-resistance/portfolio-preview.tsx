@@ -90,7 +90,7 @@ export function PortfolioPreview({
   }, []);
 
   return (
-    <section className="flex flex-col gap-2 ">
+    <section className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-sm font-medium text-zinc-200">พอร์ตตัวอย่าง</h2>
         <p className="text-xs text-zinc-500">
