@@ -76,3 +76,10 @@ export type MarketPreviewItem = {
   changePercent: number;
   currency: string;
 };
+
+export type PortfolioPreviewItem = {
+  symbol: string;
+  price: number;
+  changePercent: number;
+  currency: string;
+};

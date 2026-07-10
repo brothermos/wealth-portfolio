@@ -7,13 +7,14 @@ import type {
   ChartPoint,
   ChartRangeId,
   MarketPreviewItem,
+  PortfolioPreviewItem,
   PriorDayOhlc,
   StockChartSeries,
   StockQuote,
   StockSearchResult,
   SupportResistanceLevels,
 } from "./types";
-import { isValidSymbol, normalizeSymbol } from "./watchlist";
+import { isValidSymbol, normalizeSymbol, SEED_WATCHLIST } from "./watchlist";
 
 const yahooFinance = new YahooFinance({ suppressNotices: ["yahooSurvey"] });
 
@@ -142,6 +143,51 @@ export async function fetchMarketPreview(): Promise<MarketPreviewItem[]> {
     if (error instanceof StockDataError) throw error;
     const message =
       error instanceof Error ? error.message : "ดึงข้อมูลตลาดไม่สำเร็จ";
+    throw new StockDataError(message, 502);
+  }
+}
+
+export async function fetchPortfolioPreview(): Promise<PortfolioPreviewItem[]> {
+  const symbols = [...SEED_WATCHLIST];
+
+  try {
+    const quotes = await yahooFinance.quote(symbols);
+    const list = Array.isArray(quotes) ? quotes : [quotes];
+    const bySymbol = new Map(
+      list.map((q) => [String(q.symbol ?? "").toUpperCase(), q]),
+    );
+
+    const items: PortfolioPreviewItem[] = [];
+
+    for (const symbol of symbols) {
+      const quote = bySymbol.get(symbol);
+      const price =
+        quote?.regularMarketPrice ??
+        quote?.postMarketPrice ??
+        quote?.preMarketPrice ??
+        null;
+
+      if (typeof price !== "number" || Number.isNaN(price)) {
+        continue;
+      }
+
+      items.push({
+        symbol: quote?.symbol ?? symbol,
+        price,
+        changePercent: quote?.regularMarketChangePercent ?? 0,
+        currency: quote?.currency ?? "USD",
+      });
+    }
+
+    if (items.length === 0) {
+      throw new StockDataError("ไม่พบข้อมูลพอร์ตสำหรับ preview", 502);
+    }
+
+    return items;
+  } catch (error) {
+    if (error instanceof StockDataError) throw error;
+    const message =
+      error instanceof Error ? error.message : "ดึงข้อมูลพอร์ตไม่สำเร็จ";
     throw new StockDataError(message, 502);
   }
 }

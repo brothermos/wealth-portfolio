@@ -10,10 +10,8 @@ import {
 } from "react";
 
 import type { StockSearchResult } from "@/lib/stocks/types";
-import { SEED_WATCHLIST } from "@/lib/stocks/watchlist";
 
 type SymbolPickerProps = {
-  symbol: string;
   onSymbolChange: (symbol: string) => void;
 };
 
@@ -31,7 +29,7 @@ async function readSearch(query: string): Promise<StockSearchResult[]> {
   return body.results ?? [];
 }
 
-export function SymbolPicker({ symbol, onSymbolChange }: SymbolPickerProps) {
+export function SymbolPicker({ onSymbolChange }: SymbolPickerProps) {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [draft, setDraft] = useState("");
@@ -134,101 +132,79 @@ export function SymbolPicker({ symbol, onSymbolChange }: SymbolPickerProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
-        {SEED_WATCHLIST.map((item) => {
-          const active = item === symbol;
-          return (
-            <button
-              key={item}
-              type="button"
-              onClick={() => selectSymbol(item)}
-              className={`rounded px-3 py-1.5 font-mono text-sm tracking-wide transition-colors ${
-                active
-                  ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50"
-                  : "bg-zinc-800/80 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100"
-              }`}
-            >
-              {item}
-            </button>
-          );
-        })}
-      </div>
+    <div ref={rootRef} className="relative">
+      <form onSubmit={handleSubmit} className="flex gap-2">
+        <input
+          value={draft}
+          onChange={(event) => handleDraftChange(event.target.value)}
+          onFocus={() => {
+            if (query.length > 0) setOpen(true);
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder="ค้นหาชื่อบริษัทหรือตัวย่อ เช่น Apple, AAPL"
+          aria-label="ค้นหาหุ้น"
+          aria-autocomplete="list"
+          aria-controls={listId}
+          aria-expanded={open}
+          role="combobox"
+          className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-emerald-500/60"
+        />
+        <button
+          type="submit"
+          className="rounded bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 transition-colors hover:bg-white"
+        >
+          ไป
+        </button>
+      </form>
 
-      <div ref={rootRef} className="relative">
-        <form onSubmit={handleSubmit} className="flex gap-2">
-          <input
-            value={draft}
-            onChange={(event) => handleDraftChange(event.target.value)}
-            onFocus={() => {
-              if (query.length > 0) setOpen(true);
-            }}
-            onKeyDown={handleKeyDown}
-            placeholder="ค้นหาชื่อบริษัทหรือตัวย่อ เช่น Apple, AAPL"
-            aria-label="ค้นหาหุ้น"
-            aria-autocomplete="list"
-            aria-controls={listId}
-            aria-expanded={open}
-            role="combobox"
-            className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-emerald-500/60"
-          />
-          <button
-            type="submit"
-            className="rounded bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 transition-colors hover:bg-white"
-          >
-            ไป
-          </button>
-        </form>
-
-        {open && query.length > 0 ? (
-          <div
-            id={listId}
-            role="listbox"
-            className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded border border-zinc-700 bg-zinc-900 shadow-xl"
-          >
-            {loading ? (
-              <p className="px-3 py-3 text-sm text-zinc-500">กำลังค้นหา…</p>
-            ) : error ? (
-              <p className="px-3 py-3 text-sm text-red-300">{error}</p>
-            ) : results.length === 0 ? (
-              <p className="px-3 py-3 text-sm text-zinc-500">ไม่พบผลลัพธ์</p>
-            ) : (
-              <ul>
-                {results.map((item, index) => {
-                  const active = index === activeIndex;
-                  return (
-                    <li key={`${item.symbol}-${item.exchange}`}>
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={active}
-                        onMouseEnter={() => setActiveIndex(index)}
-                        onClick={() => selectSymbol(item.symbol)}
-                        className={`flex w-full items-start justify-between gap-3 px-3 py-2.5 text-left transition-colors ${
-                          active ? "bg-zinc-800" : "hover:bg-zinc-800/70"
-                        }`}
-                      >
-                        <span className="min-w-0">
-                          <span className="block font-mono text-sm text-zinc-100">
-                            {item.symbol}
-                          </span>
-                          <span className="block truncate text-xs text-zinc-400">
-                            {item.name}
-                          </span>
+      {open && query.length > 0 ? (
+        <div
+          id={listId}
+          role="listbox"
+          className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded border border-zinc-700 bg-zinc-900 shadow-xl"
+        >
+          {loading ? (
+            <p className="px-3 py-3 text-sm text-zinc-500">กำลังค้นหา…</p>
+          ) : error ? (
+            <p className="px-3 py-3 text-sm text-red-300">{error}</p>
+          ) : results.length === 0 ? (
+            <p className="px-3 py-3 text-sm text-zinc-500">ไม่พบผลลัพธ์</p>
+          ) : (
+            <ul>
+              {results.map((item, index) => {
+                const active = index === activeIndex;
+                return (
+                  <li key={`${item.symbol}-${item.exchange}`}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      onClick={() => selectSymbol(item.symbol)}
+                      className={`flex w-full items-start justify-between gap-3 px-3 py-2.5 text-left transition-colors ${
+                        active ? "bg-zinc-800" : "hover:bg-zinc-800/70"
+                      }`}
+                    >
+                      <span className="min-w-0">
+                        <span className="block font-mono text-sm text-zinc-100">
+                          {item.symbol}
                         </span>
-                        <span className="shrink-0 text-right text-[11px] text-zinc-500">
-                          <span className="block">{item.exchange}</span>
-                          <span className="block">{item.type}</span>
+                        <span className="block truncate text-xs text-zinc-400">
+                          {item.name}
                         </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        ) : null}
-      </div>
+                      </span>
+                      <span className="shrink-0 text-right text-[11px] text-zinc-500">
+                        <span className="block">{item.exchange}</span>
+                        <span className="block">{item.type}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

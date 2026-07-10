@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 import type { StockQuote, SupportResistanceLevels } from "@/lib/stocks/types";
 import { SEED_WATCHLIST } from "@/lib/stocks/watchlist";
 
+import { FundPreview } from "./fund-preview";
 import { LevelsPanel } from "./levels-panel";
 import { MarketPreview } from "./market-preview";
+import { PortfolioPreview } from "./portfolio-preview";
 import { PriceChart } from "./price-chart";
 import { PriceContext } from "./price-context";
 import { QuoteStrip } from "./quote-strip";
@@ -157,7 +159,14 @@ export function SupportResistanceBoard() {
 
       <MarketPreview />
 
-      <SymbolPicker symbol={symbol} onSymbolChange={handleSymbolChange} />
+      <FundPreview />
+
+      <PortfolioPreview
+        selectedSymbol={symbol}
+        onSelectSymbol={handleSymbolChange}
+      />
+
+      <SymbolPicker onSymbolChange={handleSymbolChange} />
 
       <QuoteStrip
         quote={quote}
