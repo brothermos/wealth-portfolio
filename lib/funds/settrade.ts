@@ -152,8 +152,8 @@ function latestNav(page: FundPageData): { nav: number; date: string; changePerce
 }
 
 export async function fetchFundPreview(): Promise<FundPreviewItem[]> {
-  const results = await Promise.all(
-    SEED_FUNDS.map(async (fund) => {
+  const results: Array<FundPreviewItem | null> = await Promise.all(
+    SEED_FUNDS.map(async (fund): Promise<FundPreviewItem | null> => {
       try {
         const page = await fetchFundPage(fund.symbol);
         const latest = latestNav(page);
@@ -166,7 +166,7 @@ export async function fetchFundPreview(): Promise<FundPreviewItem[]> {
           changePercent: latest.changePercent,
           currency: page.currency,
           asOfDate: latest.date,
-        } satisfies FundPreviewItem;
+        };
       } catch {
         return null;
       }
