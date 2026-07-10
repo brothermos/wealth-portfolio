@@ -1,0 +1,181 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import type { MarketPreviewItem } from "@/lib/stocks/types";
+
+const POLL_MS = 30_000;
+
+function FlagUs({ className }: { className?: string }) {
+  return (
+    <span
+      className={`inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-[#3c3b6e] text-[9px] leading-none ${className ?? ""}`}
+      aria-hidden
+    >
+      🇺🇸
+    </span>
+  );
+}
+
+function FlagTh({ className }: { className?: string }) {
+  return (
+    <span
+      className={`inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-[#3c3b6e] text-[9px] leading-none ${className ?? ""}`}
+      aria-hidden
+    >
+      🇹🇭
+    </span>
+  );
+}
+
+function FlagPair() {
+  return (
+    <span className="relative inline-flex h-5 w-7 items-center" aria-hidden>
+      <FlagUs className="absolute left-0 z-10" />
+      <FlagTh className="absolute right-0" />
+    </span>
+  );
+}
+
+function formatFooter(item: MarketPreviewItem) {
+  if (item.footer === "symbol") return item.symbol;
+  if (item.footer === "fx") {
+    return `${item.price.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })} THB`;
+  }
+  return item.price.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+export function MarketPreview() {
+  const [items, setItems] = useState<MarketPreviewItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    async function load() {
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState === "hidden"
+      ) {
+        return;
+      }
+      try {
+        const response = await fetch("/api/stocks/market-preview");
+        const body = (await response.json()) as {
+          items?: MarketPreviewItem[];
+          error?: string;
+        };
+        if (!response.ok) {
+          throw new Error(body.error ?? `คำขอล้มเหลว (${response.status})`);
+        }
+        if (!cancelled) {
+          setItems(body.items ?? []);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "โหลดตลาดไม่สำเร็จ");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    function start() {
+      void load();
+      if (timer) clearInterval(timer);
+      timer = setInterval(() => {
+        void load();
+      }, POLL_MS);
+    }
+
+    function onVisibility() {
+      if (document.visibilityState === "visible") start();
+      else if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  if (error && items.length === 0) {
+    return (
+      <div className="rounded-2xl border border-red-500/30 bg-red-950/30 px-4 py-3 text-sm text-red-300">
+        {error}
+      </div>
+    );
+  }
+
+  if (loading && items.length === 0) {
+    return (
+      <div className="flex gap-3 overflow-x-auto pb-1">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-[92px] w-[160px] shrink-0 animate-pulse rounded-2xl bg-zinc-800/80"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex gap-3 overflow-x-auto pb-1">
+      {items.map((item) => {
+        const up = item.changePercent >= 0;
+        return (
+          <div
+            key={item.id}
+            className="flex min-w-[150px] shrink-0 flex-col gap-1.5 rounded-2xl bg-zinc-800/90 px-4 py-3"
+          >
+            <div className="flex items-center gap-2">
+              {item.flag === "us" ? (
+                <FlagUs />
+              ) : item.flag === "th" ? (
+                <FlagTh />
+              ) : (
+                <FlagPair />
+              )}
+              <span className="text-sm font-semibold text-zinc-50">
+                {item.title}
+              </span>
+            </div>
+
+            <div
+              className={`flex items-center gap-1.5 text-base font-semibold ${
+                up ? "text-emerald-400" : "text-rose-400"
+              }`}
+            >
+              <span aria-hidden>{up ? "↗" : "↘"}</span>
+              <span>
+                {Math.abs(item.changePercent).toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+                %
+              </span>
+            </div>
+
+            <div className="text-sm text-zinc-300">{formatFooter(item)}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
