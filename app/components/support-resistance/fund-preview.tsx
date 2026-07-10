@@ -42,7 +42,10 @@ export function FundPreview({ selectedSymbol, onSelectSymbol }: FundPreviewProps
           throw new Error(body.error ?? `คำขอล้มเหลว (${response.status})`);
         }
         if (!cancelled) {
-          setItems(body.items ?? []);
+          const sorted = [...(body.items ?? [])].sort(
+            (a, b) => b.changePercent - a.changePercent,
+          );
+          setItems(sorted);
           setError(null);
         }
       } catch (err) {
